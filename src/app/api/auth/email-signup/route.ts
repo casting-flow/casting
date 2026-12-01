@@ -7,6 +7,7 @@ import { emailSignupEnabled } from '@/lib/password';
 import { consumeSignupCode } from '@/lib/password-reset';
 import { newPasswordProblem } from '@/lib/password-reset-rules';
 import { clientIp, overLimit, TOO_MANY } from '@/lib/rate-limit';
+import { cleanSource, SOURCE_COOKIE } from '@/lib/traffic-source';
 import { requiredText, validEmail } from '@/lib/validation';
 
 /** 이메일 가입 마무리: 메일로 받은 인증번호를 확인한 뒤 비밀번호가 있는 계정을 만든다. */
@@ -62,6 +63,7 @@ export async function POST(request: NextRequest) {
     orgType: requiredText(body.orgType, 40),
     orgName: requiredText(body.orgName, 100),
     emailVerified: true,
+    signupSource: cleanSource(request.cookies.get(SOURCE_COOKIE)?.value),
   });
   await startSession({ userId: user.id, role: user.role });
   await claimApplications(user);

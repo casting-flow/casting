@@ -5,6 +5,7 @@ import { claimApplications } from '@/lib/db';
 import { isProvider, openPayload, safeThen } from '@/lib/oauth';
 import { clientIp, overLimit, TOO_MANY } from '@/lib/rate-limit';
 import { PENDING_COOKIE, socialSecret } from '@/lib/social-login';
+import { cleanSource, SOURCE_COOKIE } from '@/lib/traffic-source';
 import { requiredText, validEmail } from '@/lib/validation';
 
 type Pending = { provider: string; subject: string; email: string; name: string };
@@ -69,6 +70,7 @@ export async function POST(request: NextRequest) {
     orgName: requiredText(body.orgName, 100),
     // 제공자가 확인한 이메일을 그대로 쓴 경우만 메일 주인 확인으로 본다.
     emailVerified: Boolean(pending.email),
+    signupSource: cleanSource(request.cookies.get(SOURCE_COOKIE)?.value),
   });
   await linkOAuthAccount(user.id, pending.provider, pending.subject, email);
   await startSession({ userId: user.id, role: user.role });

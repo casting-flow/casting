@@ -3,6 +3,7 @@
 import { db, listOpenRoles } from './db';
 import { countUnreviewedBusiness } from './admin-verifications';
 import { countNewInquiries } from './admin-inquiries';
+import { sourceLabel } from './traffic-source';
 
 export const SIGNUP_DAYS = 14;
 
@@ -27,6 +28,65 @@ const num = async (sql: string, ...params: unknown[]) =>
         .get(...params)) as { n?: number } | undefined
     )?.n ?? 0,
   );
+
+/** 홍보 링크 방문 하나를 센다. 같은 방문 번호는 한 번만(앱 안 → 바깥 브라우저로 옮겨도). */
+export async function recordVisit(id: string, source: string, path: string) {
+  await db()
+    .prepare(
+      'INSERT INTO visits (id, source, path, created_at) VALUES (?,?,?,?) ON CONFLICT (id) DO NOTHING',
+    )
+    .run(id, source, path, new Date().toISOString());
+}
+
+/** 유입 경로별 방문·가입 수. 전체와 최근 7일. 방문 수가 많은 순, '링크 구분 없음'은 맨 끝. */
+export async function sourceStats(now = new Date()) {
+  const week = new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
+  const visits = (await db()
+    .prepare(
+      `SELECT source, count(*)::int AS total, count(*) FILTER (WHERE created_at >= ?)::int AS week
+       FROM visits GROUP BY source`,
+    )
+    .all(week)) as { source: string; total: number; week: number }[];
+  const signups = (await db()
+    .prepare(
+      `SELECT signup_source AS source, count(*)::int AS total,
+         count(*) FILTER (WHERE created_at >= ?)::int AS week,
+         count(*) FILTER (WHERE role='actor')::int AS actors,
+         count(*) FILTER (WHERE role='producer')::int AS producers
+       FROM users GROUP BY signup_source`,
+    )
+    .all(week)) as {
+    source: string;
+    total: number;
+    week: number;
+    actors: number;
+    producers: number;
+  }[];
+  const rows = new Map<string, ReturnType<typeof emptySource>>();
+  const emptySource = (source: string) => ({
+    source,
+    label: sourceLabel(source),
+    visits: 0,
+    visitsWeek: 0,
+    signups: 0,
+    signupsWeek: 0,
+    actors: 0,
+    producers: 0,
+  });
+  const row = (source: string) =>
+    rows.get(source) ?? rows.set(source, emptySource(source)).get(source)!;
+  for (const v of visits) Object.assign(row(v.source), { visits: v.total, visitsWeek: v.week });
+  for (const u of signups)
+    Object.assign(row(u.source ?? ''), {
+      signups: u.total,
+      signupsWeek: u.week,
+      actors: u.actors,
+      producers: u.producers,
+    });
+  return [...rows.values()].sort(
+    (a, b) => Number(!a.source) - Number(!b.source) || b.visits - a.visits || b.signups - a.signups,
+  );
+}
 
 export async function dashboardStats(now = new Date()) {
   const days = recentDays(SIGNUP_DAYS, now);
@@ -79,6 +139,7 @@ export async function dashboardStats(now = new Date()) {
         week,
       ),
     },
+    sources: await sourceStats(now),
     newInquiries: await countNewInquiries(),
     unreviewedBusiness: await countUnreviewedBusiness(),
     signups: days.map((day) => ({ day, ...byDay.get(day)! })),

@@ -5,6 +5,7 @@ import { NAV_BOOT_SCRIPT } from '@/components/nav-collapse';
 import InAppGate from '@/components/in-app-gate';
 import PilotBanner from '@/components/pilot-banner';
 import SiteNotice from '@/components/site-notice';
+import SourceTracker from '@/components/source-tracker';
 
 const DESCRIPTION =
   '학생·독립영화 제작팀과 신인 배우를 위한 캐스팅 플랫폼. 공고부터 최종 합격까지 한곳에서.';
@@ -62,6 +63,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {PILOT_NOTICE && <PilotBanner />}
         <NavTracker />
         {children}
+        {/* 홍보 링크(?from=insta 등) 유입 세기. InAppGate보다 앞에 둬야 바깥 브라우저로 옮길 때 경로가 이어진다. */}
+        <SourceTracker />
         {/* 카카오톡·인스타그램 등 앱 안 브라우저면 바깥 브라우저로 옮긴다(구글 로그인이 막혀서) */}
         <InAppGate />
       </body>

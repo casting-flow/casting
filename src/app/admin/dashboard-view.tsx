@@ -149,6 +149,64 @@ export default function DashboardView({
 
         <div className="admin-card">
           <div className="admin-card-head">
+            <h2>유입 경로</h2>
+            <span className="small-note">
+              홍보 링크 끝에 ?from=insta · ?from=everytime 처럼 붙여 구분해요
+            </span>
+          </div>
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>경로</th>
+                <th>방문</th>
+                <th>가입</th>
+                <th>가입 비율</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stats.sources.map((s) => (
+                <tr key={s.source || '-'}>
+                  <td>
+                    {s.label}
+                    {s.source && s.label !== s.source && (
+                      <span className="muted"> ({s.source})</span>
+                    )}
+                  </td>
+                  <td>
+                    {s.source ? s.visits.toLocaleString('ko-KR') : '-'}
+                    {s.source && s.visitsWeek > 0 && (
+                      <span className="small-note"> · 7일 {s.visitsWeek}</span>
+                    )}
+                  </td>
+                  <td>
+                    {s.signups.toLocaleString('ko-KR')}
+                    {s.signups > 0 && (
+                      <span className="small-note">
+                        {' '}
+                        · 배우 {s.actors} · 제작진 {s.producers}
+                      </span>
+                    )}
+                  </td>
+                  <td>
+                    {s.source && s.visits > 0
+                      ? `${Math.round((s.signups / s.visits) * 1000) / 10}%`
+                      : '-'}
+                  </td>
+                </tr>
+              ))}
+              {stats.sources.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="muted">
+                    아직 기록이 없어요
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="admin-card">
+          <div className="admin-card-head">
             <h2>최근 가입한 회원</h2>
             <Link href="/admin/members" className="text-button">
               모두 보기

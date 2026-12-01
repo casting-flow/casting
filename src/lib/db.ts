@@ -62,7 +62,7 @@ async function initialize(database: Conn) {
   const migrated = await database
     .prepare(
       `SELECT 1 FROM information_schema.columns
-       WHERE table_schema = current_schema() AND table_name='guardian_consents' AND column_name='revoked_at'`,
+       WHERE table_schema = current_schema() AND table_name='users' AND column_name='signup_source'`,
     )
     .get();
   if (!migrated) {
@@ -383,14 +383,22 @@ async function initialize(database: Conn) {
     -- 만 14세 미만 배우의 보호자(법정대리인) 동의(lib/guardian-consent.ts). 계정 하나에 한 줄.
     -- 보호자 이메일로 보낸 링크(토큰 원문은 메일로만, 여기에는 해시만)에서 보호자가 직접 동의한다.
     -- consented_at이 있고 revoked_at이 비어 있어야 동의한 상태다. 같은 링크로 나중에 동의를 철회할 수 있다.
-    -- 이 표의 revoked_at이 구조 변경 기준(맨 위 migrated)이다. 구조를 바꿀 때는 이 기준도 새로 만든 것으로 옮긴다.
     CREATE TABLE IF NOT EXISTS guardian_consents (
       user_id TEXT PRIMARY KEY REFERENCES users(id), guardian_name TEXT NOT NULL,
       guardian_email TEXT NOT NULL, relation TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
       requested_at TEXT NOT NULL, expires_at TEXT NOT NULL, consented_at TEXT,
       consent_ip TEXT NOT NULL DEFAULT '', revoked_at TEXT
     );
+    -- 홍보 링크(?from=insta 등)로 들어온 방문(lib/traffic-source.ts). id는 브라우저가 만든 무작위 번호라
+    -- 앱 안 브라우저에서 바깥 브라우저로 옮겨도 한 번만 센다. 사람을 알아볼 정보는 두지 않는다.
+    CREATE TABLE IF NOT EXISTS visits (
+      id TEXT PRIMARY KEY, source TEXT NOT NULL, path TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS visits_source ON visits(source, created_at);
   `);
+    // 가입할 때의 유입 경로(위 visits와 같은 이름, 모르면 '').
+    // 이 칸이 구조 변경 기준(맨 위 migrated)이다. 구조를 바꿀 때는 이 기준도 새로 만든 것으로 옮긴다.
+    await addColumn(database, 'users', 'signup_source', text);
     await enableRowLevelSecurity(database);
   }
   await moveOldPrivateChats(database);

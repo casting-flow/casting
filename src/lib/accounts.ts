@@ -374,13 +374,15 @@ export async function createUser(input: {
   orgName?: string;
   /** 메일 주인임을 확인했는지(구글 로그인·메일 인증번호로 가입하면 true) */
   emailVerified?: boolean;
+  /** 유입 경로(lib/traffic-source.ts). 모르면 ''. */
+  signupSource?: string;
 }) {
   const id = randomUUID();
   const now = new Date().toISOString();
   await db()
     .prepare(
-      `INSERT INTO users (id,email,password_hash,role,name,phone,org_type,org_name,created_at,email_verified)
-      VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO users (id,email,password_hash,role,name,phone,org_type,org_name,created_at,email_verified,signup_source)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
     )
     .run(
       id,
@@ -393,6 +395,7 @@ export async function createUser(input: {
       input.orgName || '',
       now,
       input.emailVerified ? 1 : 0,
+      input.signupSource || '',
     );
   if (input.role === 'actor')
     await db().prepare('INSERT INTO actor_profiles (user_id,updated_at) VALUES (?,?)').run(id, now);
