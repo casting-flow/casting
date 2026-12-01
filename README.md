@@ -101,6 +101,7 @@ pnpm dev                     # http://localhost:3000
 | `ANTHROPIC_API_KEY` (+ `ANTHROPIC_BASE_URL`) | | AI 프로필 읽기·인증 서류 확인. 없으면 해당 기능은 '준비 중'으로 표시 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | 구글 로그인. 콘솔에 콜백 `…/api/auth/google/callback` 등록. 없으면 버튼이 안 보임 |
 | `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET` | | 카카오 로그인. 콜백 `…/api/auth/kakao/callback` 등록. 없으면 버튼이 안 보임 |
+| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | | 네이버 로그인. 네이버 개발자센터에 Callback URL `…/api/auth/naver/callback` 등록, 제공 정보로 이름·이메일 선택. 없으면 버튼이 안 보임 |
 | `RESEND_API_KEY`, `MAIL_FROM` | | 문의 알림·학교 메일 인증 메일 발송. 로컬에서 없으면 서버 로그에 출력 |
 | `DEMO_MODE` | | `true`면 업로드를 서버 임시 폴더에 두고 `@demo.casting` 계정 로그인을 허용합니다(체험 사이트용). **운영에서는 비워 둡니다** |
 

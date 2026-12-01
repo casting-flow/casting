@@ -92,7 +92,7 @@ export default function DeleteAccountForm({
               <label>
                 이메일 주소 확인
                 <span className="small-note">
-                  구글·카카오로 가입한 계정은 비밀번호가 없어요. 본인 확인을 위해 계정 이메일{' '}
+                  구글·카카오·네이버로 가입한 계정은 비밀번호가 없어요. 본인 확인을 위해 계정 이메일{' '}
                   <strong>{email}</strong>을 그대로 입력해 주세요.
                 </span>
                 <input

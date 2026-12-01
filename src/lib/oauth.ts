@@ -1,16 +1,20 @@
-// 구글·카카오 로그인(OAuth 2.0 인가 코드 + PKCE)의 순수 로직. DB·Next에 기대지 않아 테스트로 지킨다.
+// 구글·카카오·네이버 로그인(OAuth 2.0 인가 코드 + PKCE)의 순수 로직. DB·Next에 기대지 않아 테스트로 지킨다.
 // 서버에서만 쓴다. 시크릿은 환경변수에서만 읽고 브라우저로 내보내지 않는다.
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
-export type Provider = 'google' | 'kakao';
-export const PROVIDERS: Provider[] = ['google', 'kakao'];
+export type Provider = 'google' | 'kakao' | 'naver';
+export const PROVIDERS: Provider[] = ['google', 'kakao', 'naver'];
 
 export function isProvider(value: string): value is Provider {
-  return value === 'google' || value === 'kakao';
+  return value === 'google' || value === 'kakao' || value === 'naver';
 }
 
-export const PROVIDER_LABEL: Record<Provider, string> = { google: '구글', kakao: '카카오' };
+export const PROVIDER_LABEL: Record<Provider, string> = {
+  google: '구글',
+  kakao: '카카오',
+  naver: '네이버',
+};
 
 const CONFIG = {
   google: {
@@ -30,6 +34,16 @@ const CONFIG = {
     scope: 'profile_nickname account_email',
     idEnv: 'KAKAO_REST_API_KEY',
     secretEnv: 'KAKAO_CLIENT_SECRET',
+  },
+  naver: {
+    authorize: 'https://nid.naver.com/oauth2.0/authorize',
+    token: 'https://nid.naver.com/oauth2.0/token',
+    userinfo: 'https://openapi.naver.com/v1/nid/me',
+    // 네이버는 scope를 받지 않는다. 받을 정보(이름·이메일)는 네이버 개발자센터 '제공 정보 선택'에서 고른다.
+    // PKCE 값도 무시하지만 state 확인과 서명 쿠키로 같은 흐름을 지킨다.
+    scope: '',
+    idEnv: 'NAVER_CLIENT_ID',
+    secretEnv: 'NAVER_CLIENT_SECRET',
   },
 } as const;
 
@@ -103,7 +117,7 @@ export function authorizeUrl(
   url.searchParams.set('client_id', input.clientId);
   url.searchParams.set('redirect_uri', input.redirectUri);
   url.searchParams.set('response_type', 'code');
-  url.searchParams.set('scope', config.scope);
+  if (config.scope) url.searchParams.set('scope', config.scope);
   url.searchParams.set('state', input.state);
   url.searchParams.set('code_challenge', input.challenge);
   url.searchParams.set('code_challenge_method', 'S256');
@@ -116,7 +130,7 @@ export function authorizeUrl(
 
 export type SocialProfile = {
   provider: Provider;
-  /** 제공자 안에서 바뀌지 않는 사용자 번호(구글 sub, 카카오 id) */
+  /** 제공자 안에서 바뀌지 않는 사용자 번호(구글 sub, 카카오 id, 네이버 id) */
   subject: string;
   email: string;
   /** 제공자가 이메일 주인임을 확인해 준 경우만 true */
@@ -141,6 +155,23 @@ export function normalizeProfile(provider: Provider, raw: Raw): SocialProfile | 
       email,
       emailVerified: raw.email_verified === true && Boolean(email),
       name: text(raw.name, 60) || text(raw.given_name, 60),
+    };
+  }
+  if (provider === 'naver') {
+    // 네이버는 { resultcode: '00', response: { id, email, name, nickname } } 모양으로 준다.
+    if (raw.resultcode !== '00') return null;
+    const response = (raw.response ?? {}) as Raw;
+    const subject = text(response.id, 100);
+    if (!subject) return null;
+    const email = text(response.email, 254).toLowerCase();
+    return {
+      provider,
+      subject,
+      email,
+      // 네이버는 이메일 확인 여부를 따로 알려 주지 않는다. 그 네이버 계정 자체의 메일(@naver.com)만
+      // 주인이 확실하므로 확인된 것으로 본다. 다른 주소(연락처 이메일)는 가입 화면에서 다시 받는다.
+      emailVerified: /^[^@\s]+@naver\.com$/.test(email),
+      name: text(response.name, 60) || text(response.nickname, 60),
     };
   }
   const id = raw.id;
@@ -170,7 +201,7 @@ export type LinkDecision =
 
 /**
  * 소셜 로그인 결과를 어떻게 처리할지 정한다.
- * 예전에 가입한 사람이 같은 이메일(제공자가 확인한 이메일)의 구글·카카오 계정으로 오면
+ * 예전에 가입한 사람이 같은 이메일(제공자가 확인한 이메일)의 구글·카카오·네이버 계정으로 오면
  * 기존 계정에 붙인다. 붙일 때 그 계정의 비밀번호는 지워서(linkExistingAccount),
  * 혹시 남이 그 이메일로 먼저 만든 계정이었더라도 비밀번호로는 더 이상 들어올 수 없게 한다.
  */

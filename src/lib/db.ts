@@ -283,7 +283,7 @@ async function initialize(database: Conn) {
       id TEXT PRIMARY KEY, kind TEXT NOT NULL, email TEXT NOT NULL,
       body TEXT NOT NULL, link TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
     );
-    -- 구글·카카오 로그인 연결. subject는 제공자 안에서 바뀌지 않는 사용자 번호다.
+    -- 구글·카카오·네이버 로그인 연결. subject는 제공자 안에서 바뀌지 않는 사용자 번호다.
     -- 소셜로만 가입한 계정은 users.password_hash가 빈 문자열이라 비밀번호로는 로그인되지 않는다.
     CREATE TABLE IF NOT EXISTS oauth_accounts (
       provider TEXT NOT NULL, subject TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id),

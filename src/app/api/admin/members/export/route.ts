@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const filter: MemberFilter = {
     query: (params.get('q') || '').slice(0, 100),
-    method: pick(params.get('method'), ['email', 'google', 'kakao', 'none'] as const),
+    method: pick(params.get('method'), ['email', 'google', 'kakao', 'naver', 'none'] as const),
     role: pick(params.get('role'), ['producer', 'actor'] as const),
     status: pick(params.get('status'), ['active', 'suspended'] as const),
   };

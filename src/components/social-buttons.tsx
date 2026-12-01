@@ -1,6 +1,11 @@
 import { PROVIDERS, providerEnabled, type Provider } from '@/lib/oauth';
 
-const LABEL: Record<Provider, string> = { google: 'Google로 계속하기', kakao: '카카오로 계속하기' };
+const LABEL: Record<Provider, string> = {
+  google: 'Google로 계속하기',
+  kakao: '카카오로 계속하기',
+  naver: '네이버로 계속하기',
+};
+const MARK: Record<Provider, string> = { google: 'G', kakao: 'K', naver: 'N' };
 
 /** 키가 설정된 제공자의 로그인 버튼만 보여 준다. 하나도 없으면 아무것도 그리지 않는다. */
 export function SocialButtons({
@@ -25,7 +30,7 @@ export function SocialButtons({
           href={`/api/auth/${provider}/start${query}`}
         >
           <span className="social-mark" aria-hidden="true">
-            {provider === 'google' ? 'G' : 'K'}
+            {MARK[provider]}
           </span>
           {LABEL[provider]}
         </a>

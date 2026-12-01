@@ -14,7 +14,7 @@ import {
 import { clientIp, overLimit } from '@/lib/rate-limit';
 import { cookieOptions, socialSecret, STATE_COOKIE, STATE_TTL } from '@/lib/social-login';
 
-// 구글·카카오 로그인 시작: state와 PKCE 값을 서명 쿠키에 담고 제공자의 인증 화면으로 보낸다.
+// 구글·카카오·네이버 로그인 시작: state와 PKCE 값을 서명 쿠키에 담고 제공자의 인증 화면으로 보낸다.
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ provider: string }> },

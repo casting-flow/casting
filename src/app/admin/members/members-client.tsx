@@ -297,7 +297,9 @@ export default function MembersClient({
                         >
                           {METHOD_LABEL[social.provider as LoginMethod] ?? social.provider}
                           {!locked &&
-                            (social.provider === 'google' || social.provider === 'kakao') && (
+                            (social.provider === 'google' ||
+                              social.provider === 'kakao' ||
+                              social.provider === 'naver') && (
                               <button
                                 type="button"
                                 aria-label={`${METHOD_LABEL[social.provider]} 연결 해제`}

@@ -1,11 +1,12 @@
 // 관리자 회원 관리(/admin/members)의 순수 규칙. DB 없이 테스트할 수 있게 따로 둔다.
 
-export type LoginMethod = 'email' | 'google' | 'kakao';
-export const LOGIN_METHODS: LoginMethod[] = ['email', 'google', 'kakao'];
+export type LoginMethod = 'email' | 'google' | 'kakao' | 'naver';
+export const LOGIN_METHODS: LoginMethod[] = ['email', 'google', 'kakao', 'naver'];
 export const METHOD_LABEL: Record<LoginMethod, string> = {
   email: '이메일',
   google: 'Google',
   kakao: 'Kakao',
+  naver: 'Naver',
 };
 
 /** ADMIN_EMAILS가 없을 때의 관리자: 팀 공식 계정(구글 로그인). */
@@ -42,7 +43,7 @@ export function loginMethods(hasPassword: boolean, providers: string[]): LoginMe
   const set = new Set<LoginMethod>();
   if (hasPassword) set.add('email');
   for (const provider of providers)
-    if (provider === 'google' || provider === 'kakao') set.add(provider);
+    if (provider === 'google' || provider === 'kakao' || provider === 'naver') set.add(provider);
   return LOGIN_METHODS.filter((method) => set.has(method));
 }
 

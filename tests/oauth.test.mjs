@@ -109,6 +109,46 @@ test('카카오: 이메일이 없거나 확인 안 된 경우를 구분한다', 
   assert.equal(unverified.emailVerified, false);
 });
 
+test('네이버 사용자 정보: 네이버 메일만 확인된 이메일로 본다', () => {
+  assert.deepEqual(
+    normalizeProfile('naver', {
+      resultcode: '00',
+      message: 'success',
+      response: { id: 'nv-1', email: 'Hong@Naver.com', name: '홍길동', nickname: '길동' },
+    }),
+    {
+      provider: 'naver',
+      subject: 'nv-1',
+      email: 'hong@naver.com',
+      emailVerified: true,
+      name: '홍길동',
+    },
+  );
+  const other = normalizeProfile('naver', {
+    resultcode: '00',
+    response: { id: 'nv-2', email: 'a@gmail.com', nickname: '길동' },
+  });
+  assert.equal(other.emailVerified, false);
+  assert.equal(other.name, '길동');
+  assert.equal(normalizeProfile('naver', { resultcode: '024', response: { id: 'x' } }), null);
+  assert.equal(normalizeProfile('naver', { resultcode: '00', response: {} }), null);
+});
+
+test('네이버 인증 주소는 scope 없이 만든다', () => {
+  const url = new URL(
+    authorizeUrl('naver', {
+      clientId: 'cid',
+      redirectUri: 'https://a.test/api/auth/naver/callback',
+      state: 's',
+      challenge: 'c',
+    }),
+  );
+  assert.equal(url.origin + url.pathname, 'https://nid.naver.com/oauth2.0/authorize');
+  assert.equal(url.searchParams.get('scope'), null);
+  assert.equal(url.searchParams.get('state'), 's');
+  assert.equal(providerEnabled('naver', { NAVER_CLIENT_ID: 'a', NAVER_CLIENT_SECRET: 'b' }), true);
+});
+
 test('로그인 결정: 연결된 계정 > 같은 이메일 기존 계정에 연결 > 신규 가입', () => {
   assert.deepEqual(decideLink({ linkedUserId: 'u1', emailOwnerId: 'u2' }), {
     kind: 'login',

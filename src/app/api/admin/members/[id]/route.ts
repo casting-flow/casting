@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { deleteAccount, getUserById, type User } from '@/lib/accounts';
 import { changeRole, getAdmin, setSuspended, unlinkSocial } from '@/lib/admin';
 import { logAdmin } from '@/lib/admin-log';
-import { isAdminAccount } from '@/lib/admin-rules';
+import { isAdminAccount, METHOD_LABEL } from '@/lib/admin-rules';
 import { grantVerification, revokeVerification } from '@/lib/verifications';
 
 type Context = { params: Promise<{ id: string }> };
@@ -79,9 +79,10 @@ export async function PATCH(request: NextRequest, context: Context) {
   }
   if (action === 'unlink') {
     const provider = String(body.provider || '');
-    if (provider !== 'google' && provider !== 'kakao') return fail('연결 종류가 맞지 않아요.', 400);
+    if (provider !== 'google' && provider !== 'kakao' && provider !== 'naver')
+      return fail('연결 종류가 맞지 않아요.', 400);
     if (!(await unlinkSocial(user.id, provider))) return fail('이미 연결이 없어요.', 404);
-    await logAdmin(admin, 'unlink', member, provider === 'google' ? 'Google' : 'Kakao');
+    await logAdmin(admin, 'unlink', member, METHOD_LABEL[provider]);
     return NextResponse.json({ ok: true });
   }
   if (action === 'role') {

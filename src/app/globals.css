@@ -6459,7 +6459,7 @@ body:has(.save-bar) .toast {
   margin: -8px 0 0 27px;
 }
 
-/* 구글·카카오 로그인 버튼 */
+/* 구글·카카오·네이버 로그인 버튼 */
 .social-buttons {
   display: grid;
   gap: 10px;
@@ -6487,6 +6487,10 @@ body:has(.save-bar) .toast {
   background: #fee500;
   color: #191919;
 }
+.social-button.naver {
+  background: #03c75a;
+  color: #fff;
+}
 .social-button:hover {
   filter: brightness(0.97);
 }
@@ -6506,6 +6510,10 @@ body:has(.save-bar) .toast {
 .social-button.kakao .social-mark {
   background: #191919;
   color: #fee500;
+}
+.social-button.naver .social-mark {
+  background: #fff;
+  color: #03c75a;
 }
 .role-switch {
   display: grid;
@@ -7258,6 +7266,10 @@ html[data-pilot] {
 .admin-method.m-kakao {
   background: #fee500;
   color: #3a1d1d;
+}
+.admin-method.m-naver {
+  background: #e3f8ec;
+  color: #027a3a;
 }
 .admin-method.m-none {
   background: #eef0f3;
