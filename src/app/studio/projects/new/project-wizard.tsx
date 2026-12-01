@@ -24,6 +24,8 @@ import { includesChildAge } from '@/lib/child-policy';
 import type { ProjectUsage } from '@/lib/accounts';
 import { resultDueDate } from '@/lib/result-deadline';
 import { daysBetween, formatDates, formatPeriod, normalizeDates } from '@/lib/schedule';
+import type { NoticeFields, RoleIdea } from '@/lib/notice-draft';
+import { NoticeImport, RoleIdeas } from './notice-helper';
 
 // 등록과 수정이 같은 5단계를 쓴다. 배역 수정도 여기서 한다('수정'은 모두 프로젝트 수정에 모은다).
 const STEPS = ['작품 정보', '일정', '배역', '조건·담당', '확인'];
@@ -67,6 +69,8 @@ export type RoleDraft = {
   /** 특수 장면 안내(필수): '없음' 또는 종류 */
   specialScenes: string[];
   specialNote: string;
+  /** 공고 도우미가 글에서 본 특수 장면 안내(제작자가 직접 고르도록 알려 주기만 한다). */
+  sceneHint?: string;
 };
 
 export type ProjectDraft = {
@@ -189,6 +193,41 @@ function restoreDraft(saved: unknown, base: ProjectDraft): ProjectDraft {
   return merged;
 }
 
+/** 공고 도우미의 배역 초안 → 배역 칸. 특수 장면은 고르지 않고 안내 문구로만 남긴다. */
+function roleFromIdea(idea: RoleIdea): RoleDraft {
+  const scenes = idea.sceneHints.map((hint) => SPECIAL_SCENES[hint]).filter(Boolean);
+  return {
+    ...blankRole(),
+    title: idea.title,
+    description: idea.description,
+    requirement: idea.requirement,
+    roleType: idea.roleType,
+    gender: idea.gender,
+    ageMin: idea.ageMin ? String(idea.ageMin) : '',
+    ageMax: idea.ageMax ? String(idea.ageMax) : '',
+    headcount: String(idea.headcount || 1),
+    sceneHint: scenes.length
+      ? `AI가 글에서 본 장면: ${scenes.join('·')}${idea.sceneNote ? ` (${idea.sceneNote})` : ''}`
+      : '',
+  };
+}
+
+/** 아무것도 적지 않은 새 배역 칸인지. 도우미가 배역을 넣을 때 이런 칸은 대신 채운다. */
+function isBlankRole(role: RoleDraft) {
+  return !role.id && !role.title.trim() && !role.description.trim() && !role.requirement.trim();
+}
+
+/** 배역 초안을 넣는다: 빈 칸을 먼저 채우고, 나머지는 뒤에 붙인다(최대 MAX_ROLES). */
+function addRoles(roles: RoleDraft[], ideas: RoleIdea[]): RoleDraft[] {
+  const next = [...roles];
+  for (const idea of ideas) {
+    const blank = next.findIndex(isBlankRole);
+    if (blank >= 0) next[blank] = roleFromIdea(idea);
+    else if (next.length < MAX_ROLES) next.push(roleFromIdea(idea));
+  }
+  return next;
+}
+
 function dayLabel(iso: string) {
   const date = new Date(`${iso}T00:00:00Z`);
   const weekday = ['일', '월', '화', '수', '목', '금', '토'][date.getUTCDay()];
@@ -298,6 +337,14 @@ export default function ProjectWizard({ contactName, editId, initial, removal }:
       ...current,
       roles: current.roles.map((role) => (role.key === key ? { ...role, ...patch } : role)),
     }));
+
+  function applyNotice(fields: NoticeFields, ideas: RoleIdea[]) {
+    setDraft((current) => ({
+      ...current,
+      ...fields,
+      roles: addRoles(current.roles, ideas),
+    }));
+  }
 
   function problem(target: number) {
     if (target === 0) {
@@ -464,6 +511,7 @@ export default function ProjectWizard({ contactName, editId, initial, removal }:
 
               {step === 0 && (
                 <>
+                  {!isEdit && <NoticeImport onApply={applyNotice} />}
                   <h2 className="wiz-section">작품</h2>
                   <label>
                     작품명 <em>*</em>
@@ -665,6 +713,18 @@ export default function ProjectWizard({ contactName, editId, initial, removal }:
 
               {step === 2 && (
                 <>
+                  <RoleIdeas
+                    title={draft.title}
+                    logline={draft.logline}
+                    synopsis={draft.description}
+                    room={MAX_ROLES - draft.roles.length + draft.roles.filter(isBlankRole).length}
+                    onAdd={(idea) =>
+                      setDraft((current) => ({
+                        ...current,
+                        roles: addRoles(current.roles, [idea]),
+                      }))
+                    }
+                  />
                   <div className="wiz-bulk">
                     <span>
                       작품 촬영 일정: <strong>{shootSummary || '미정'}</strong>
@@ -850,6 +910,11 @@ export default function ProjectWizard({ contactName, editId, initial, removal }:
                           <legend>
                             특수 장면 안내 <em>*</em>
                           </legend>
+                          {role.sceneHint && !role.specialScenes.length && (
+                            <p className="wiz-note warn">
+                              {role.sceneHint}. 맞는지 확인하고 직접 골라 주세요.
+                            </p>
+                          )}
                           <div className="chip-pick">
                             <button
                               type="button"
