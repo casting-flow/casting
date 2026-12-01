@@ -4972,6 +4972,47 @@ body:has(.save-bar) .toast {
   line-height: 1.5;
   color: var(--muted);
 }
+.wiz-note.warn {
+  color: #9a3f3a;
+}
+/* 공고 작성 도우미(공고 PDF 읽기·배역 초안) */
+.ai-helper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 13px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--page);
+}
+.ai-helper > textarea,
+.ai-helper > .draft-result,
+.ai-helper > .draft-row {
+  align-self: stretch;
+}
+.ai-helper-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  align-self: stretch;
+}
+.ai-helper .draft-head .text-button {
+  margin-left: auto;
+}
+.ai-role-text {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ai-role-text b {
+  margin-right: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
 .wiz-count {
   margin-left: 8px;
   font-family: var(--mono);

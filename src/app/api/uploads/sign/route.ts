@@ -19,8 +19,9 @@ export async function POST(request: NextRequest) {
   const purpose =
     body.purpose === 'draft' ? 'draft' : body.purpose === 'document' ? 'document' : '';
   if (!purpose) return NextResponse.json({ error: '올리는 곳이 맞지 않아요.' }, { status: 400 });
-  if (purpose === 'draft' && session.role !== 'actor')
-    return NextResponse.json({ error: '배우 계정으로 로그인해 주세요.' }, { status: 401 });
+  // 자동 채우기: 배우는 프로필 PDF, 제작자는 공고 PDF를 잠깐 올려 읽는다.
+  if (purpose === 'draft' && session.role !== 'actor' && session.role !== 'producer')
+    return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
   const size = Number(body.size);
   if (!Number.isFinite(size) || size <= 0)
     return NextResponse.json({ error: '파일을 선택해 주세요.' }, { status: 400 });
